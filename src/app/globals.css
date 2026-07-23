@@ -1,0 +1,845 @@
+@import "tailwindcss";
+
+:root {
+  --text: #3f3d45;
+  --text-h: #08060d;
+  --text-muted: #85828d;
+  --bg: #faf9fb;
+  --card-bg: #fff;
+  --border: #e5e4e7;
+  /* Stronger than --border (which is tuned for subtle dividers/card outlines) — inputs need
+     enough contrast against --bg to actually read as a field, which --border alone doesn't
+     give in light mode (#e5e4e7 on #faf9fb is nearly invisible). */
+  --input-border: #b7b4bf;
+  --accent: #7c3aed;
+  --accent-hover: #6d28d9;
+  --accent-bg: rgba(124, 58, 237, 0.1);
+  --danger: #dc2626;
+  --success: #0ca30c;
+  --warning: #d68000;
+
+  /* A strict three-color semantic system (good/meh/bad) — reused everywhere a metric is
+     evaluated (habit score, consistency, budget), never repurposed for anything else, and
+     never mixed with --accent (which stays reserved for actions/brand/focus, not data). */
+
+  /* Chart series colors are a validated pair, kept distinct from --accent (which
+     doubles as link/button/focus color and isn't tuned for use as a data mark). */
+  --chart-1: #7c3aed;
+  --chart-2: #1baf7a;
+
+  --shadow-xs: 0 1px 2px rgba(20, 10, 40, 0.05);
+  --shadow-sm: 0 2px 6px rgba(20, 10, 40, 0.06), 0 1px 2px rgba(20, 10, 40, 0.05);
+  --shadow-md: 0 8px 24px rgba(20, 10, 40, 0.1), 0 2px 6px rgba(20, 10, 40, 0.06);
+  --shadow-accent: 0 6px 16px rgba(124, 58, 237, 0.25);
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+
+  --sans: system-ui, "Segoe UI", Roboto, "Noto Sans Arabic", Tahoma, sans-serif;
+
+  font: 16px/145% var(--sans);
+  color-scheme: light dark;
+  color: var(--text);
+  background: var(--bg);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  scroll-behavior: smooth;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #d1d0d6;
+    --text-h: #f3f4f6;
+    --text-muted: #8b8994;
+    --bg: #131319;
+    --card-bg: #1c1d25;
+    --border: #2e303a;
+    --input-border: #3d3f4a;
+    --accent: #c084fc;
+    --accent-hover: #d3a4fd;
+    --accent-bg: rgba(192, 132, 252, 0.15);
+    --success: #22c55e;
+    --warning: #fbbf24;
+
+    --chart-1: #9333ea;
+    --chart-2: #199e70;
+
+    --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
+    --shadow-md: 0 12px 28px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.3);
+    --shadow-accent: 0 8px 20px rgba(192, 132, 252, 0.18);
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  color: var(--text-h);
+  margin: 0 0 12px;
+}
+
+h1 {
+  font-size: 1.6rem;
+}
+
+::selection {
+  background: var(--accent);
+  color: #fff;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+  transition: color 150ms ease;
+}
+
+a:hover {
+  color: var(--accent-hover);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.navbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--card-bg) 88%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.navbar .brand {
+  font-weight: 700;
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+  color: var(--text-h);
+}
+
+.navbar .brand:hover {
+  color: var(--text-h);
+  opacity: 0.75;
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.nav-links a {
+  color: var(--text);
+  font-size: 0.95rem;
+}
+
+.nav-links a:hover {
+  color: var(--accent);
+}
+
+.nav-links button {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 6px 12px;
+  color: var(--text);
+  cursor: pointer;
+  box-shadow: none;
+}
+
+.nav-links button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  transform: none;
+  box-shadow: none;
+}
+
+.nav-hamburger {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 1.1rem;
+  color: var(--text-h);
+  cursor: pointer;
+  box-shadow: none;
+}
+
+.nav-hamburger:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  transform: none;
+  box-shadow: none;
+}
+
+/* Below this width the full link row no longer fits (5 links + logout + language switcher) —
+   collapse into a hamburger-triggered dropdown instead of letting the navbar overflow. */
+@media (max-width: 768px) {
+  .nav-hamburger {
+    display: inline-flex;
+  }
+
+  .nav-links {
+    display: none;
+    position: absolute;
+    top: 100%;
+    inset-inline: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    margin: 0;
+    padding: 8px 20px 20px;
+    background: var(--card-bg);
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 16px 28px -18px rgba(0, 0, 0, 0.35);
+  }
+
+  .nav-links.open {
+    display: flex;
+  }
+
+  .nav-links > a,
+  .nav-links > form {
+    width: 100%;
+  }
+
+  .nav-links a,
+  .nav-links > form > button {
+    width: 100%;
+    padding: 12px 4px;
+    text-align: start;
+  }
+
+  .nav-links > .lang-switcher {
+    width: fit-content;
+    margin-top: 10px;
+  }
+}
+
+.page {
+  flex: 1;
+  width: 100%;
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 32px 20px 64px;
+}
+
+.card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 20px 22px;
+  margin-bottom: 16px;
+  transition: box-shadow 150ms ease, transform 150ms ease, border-color 150ms ease;
+}
+
+a.card {
+  color: inherit;
+  display: block;
+}
+
+a.card:hover {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-1px);
+}
+
+.card-grid {
+  display: grid;
+  /* auto-fit (not auto-fill): a lone last-row item stretches to fill the row
+     instead of sitting narrow with empty space beside it. */
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.tag {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  border-radius: 999px;
+  padding: 3px 11px;
+  margin-bottom: 8px;
+}
+
+.form {
+  max-width: 380px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.form label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--text);
+}
+
+/* Not scoped to .form — set-row inputs on the live workout session live outside any <form>
+ * (each field saves independently as you type) but still need the same styled box. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="range"]),
+select {
+  padding: 9px 12px;
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--text-h);
+  font-size: 1rem;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="range"]):hover,
+select:hover {
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--input-border));
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="range"]):focus,
+select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-bg);
+}
+
+button,
+.btn {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 10px 18px;
+  font-size: 0.95rem;
+  font-weight: 550;
+  cursor: pointer;
+  box-shadow: var(--shadow-xs);
+  transition: transform 150ms ease, box-shadow 150ms ease, filter 150ms ease, background 150ms ease;
+}
+
+button:hover:not(:disabled),
+.btn:hover {
+  filter: brightness(1.06);
+  box-shadow: var(--shadow-accent);
+  transform: translateY(-1px);
+}
+
+button:active:not(:disabled),
+.btn:active {
+  transform: translateY(0);
+  filter: brightness(0.98);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
+.btn-secondary {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--text-h);
+  box-shadow: none;
+}
+
+.btn-secondary:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: var(--shadow-xs);
+}
+
+.btn-danger {
+  background: var(--danger);
+}
+
+.btn-danger:hover {
+  box-shadow: 0 6px 16px rgba(220, 38, 38, 0.28);
+}
+
+/* A quieter destructive action — same size as .btn-secondary, tinted red instead of filled,
+ * so it doesn't compete visually with the primary action right next to it (e.g. "Delete
+ * Workout" sitting under "Finish Workout"). */
+.btn-danger-subtle {
+  background: none;
+  border: 1px solid color-mix(in srgb, var(--danger) 35%, var(--border));
+  color: var(--danger);
+  box-shadow: none;
+  margin-top: 4px;
+}
+
+.btn-danger-subtle:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 8%, transparent);
+  border-color: var(--danger);
+  box-shadow: none;
+  filter: none;
+  transform: none;
+}
+
+.error {
+  color: var(--danger);
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+.tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+
+.tabs button,
+.tabs a {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--text);
+  display: inline-block;
+  border-radius: 999px;
+  padding: 7px 16px;
+  font-size: 0.9rem;
+  transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.tabs button:hover,
+.tabs a:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.tabs button.active,
+.tabs a.active {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.tabs button.active:hover,
+.tabs a.active:hover {
+  color: #fff;
+}
+
+.list-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.list-row:last-child {
+  border-bottom: none;
+}
+
+.page-loading {
+  text-align: center;
+  padding: 48px;
+  color: var(--text-muted);
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.auth-page {
+  max-width: 400px;
+  margin: 48px auto;
+  padding: 32px 28px;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.chart-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 800 / 220;
+}
+
+.chart-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.chart-tooltip {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 10px));
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 7px 11px;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: var(--shadow-md);
+}
+
+.stat-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 16px;
+  /* Larger gap than the internal card-to-card spacing (16px) — visually separates the
+     "at a glance" tier from the detail content below it. */
+  margin-bottom: 32px;
+}
+
+.stat-tile {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 16px 20px;
+}
+
+/* Applied inline, only on tiles that evaluate a metric (habit score, consistency, budget) —
+   never decorative, and never on tiles that are just a raw count (workouts, minutes, streak). */
+.stat-tile.is-good {
+  border-inline-start: 3px solid var(--success);
+}
+
+.stat-tile.is-warning {
+  border-inline-start: 3px solid var(--warning);
+}
+
+.stat-tile.is-bad {
+  border-inline-start: 3px solid var(--danger);
+}
+
+.stat-label {
+  font-size: 0.83rem;
+  color: var(--text-muted);
+}
+
+.stat-value {
+  font-size: 1.85rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--text-h);
+  font-variant-numeric: proportional-nums;
+}
+
+/* The one number per screen that should actually dominate (the calorie ring's remaining
+   figure) — everything else stays at the restrained .stat-value size. */
+.stat-value--hero {
+  font-size: 2.2rem;
+  font-weight: 700;
+}
+
+.avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--card-bg);
+  outline: 1px solid var(--border);
+  background: var(--accent-bg);
+  box-shadow: var(--shadow-xs);
+}
+
+.lang-switcher {
+  display: flex;
+  gap: 2px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 2px;
+}
+
+.lang-switcher form {
+  display: contents;
+}
+
+.lang-switcher button {
+  background: none;
+  color: var(--text);
+  border: none;
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 0.82rem;
+  box-shadow: none;
+}
+
+.lang-switcher button:hover {
+  transform: none;
+  box-shadow: none;
+  color: var(--accent);
+  filter: none;
+}
+
+.lang-switcher button.active {
+  background: var(--accent);
+  color: #fff;
+}
+
+.lang-switcher button.active:hover {
+  color: #fff;
+}
+
+/* Charts stay left-to-right internally even in RTL layouts (conventional for data viz). */
+[dir="rtl"] .chart-wrap {
+  direction: ltr;
+}
+
+.chat-log {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 55vh;
+  overflow-y: auto;
+  padding: 4px 2px;
+  margin: 16px 0;
+}
+
+.chat-bubble {
+  max-width: 80%;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  white-space: pre-wrap;
+  line-height: 1.45;
+}
+
+.chat-bubble.user {
+  align-self: flex-end;
+  background: var(--accent);
+  color: #fff;
+  border-end-end-radius: 4px;
+}
+
+.chat-bubble.assistant {
+  align-self: flex-start;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  color: var(--text-h);
+  border-end-start-radius: 4px;
+}
+
+.chat-image {
+  display: block;
+  max-width: 100%;
+  max-height: 260px;
+  border-radius: var(--radius-sm, 6px);
+  margin-bottom: 6px;
+  object-fit: cover;
+}
+
+.chat-attach-preview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  margin-bottom: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--card-bg);
+}
+
+.chat-attach-preview img {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-sm, 6px);
+  object-fit: cover;
+}
+
+label.chat-attach-btn {
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  margin: 0;
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  transition: border-color 150ms ease, color 150ms ease;
+}
+
+label.chat-attach-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.food-result-list {
+  max-height: 220px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+
+button.food-result-item {
+  display: block;
+  width: 100%;
+  background: none;
+  color: var(--text-h);
+  border: none;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  box-shadow: none;
+  padding: 9px 12px;
+  font-size: 0.9rem;
+  font-weight: 400;
+  line-height: 1.4;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: break-word;
+  cursor: pointer;
+  transform: none;
+}
+
+button.food-result-item:last-child {
+  border-bottom: none;
+}
+
+button.food-result-item:hover:not(:disabled) {
+  background: var(--card-bg);
+  filter: none;
+  box-shadow: none;
+  transform: none;
+}
+
+button.food-result-item.selected {
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-weight: 550;
+}
+
+.meal-add-btn {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-items: safe center;
+  justify-content: safe center;
+  overflow-y: auto;
+  padding: 24px 16px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .modal-overlay > .add-food-panel {
+    animation: modal-rise 180ms ease both;
+  }
+  @keyframes modal-rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+.add-food-panel {
+  width: min(520px, 100%);
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  margin: auto;
+  box-shadow: var(--shadow-accent, 0 20px 45px -20px rgba(0, 0, 0, 0.45));
+}
+
+.barcode-scanner-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(0, 0, 0, 0.85);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 20px;
+}
+
+.barcode-scanner-frame {
+  position: relative;
+  width: min(420px, 92vw);
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: #000;
+}
+
+.barcode-scanner-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.barcode-scanner-guide {
+  position: absolute;
+  inset: 20%;
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-sm, 6px);
+  pointer-events: none;
+}
+
+.barcode-scanner-hint {
+  color: #fff;
+  font-size: 0.9rem;
+}
+
+.meal-scan-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border-soft, var(--border));
+}
+
+.meal-scan-item:last-of-type {
+  border-bottom: none;
+}

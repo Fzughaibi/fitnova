@@ -1,0 +1,304 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum WorkoutCategory {
+  GYM
+  HOME
+  CARDIO
+}
+
+enum MealType {
+  BREAKFAST
+  LUNCH
+  DINNER
+  SNACK
+}
+
+enum Role {
+  USER
+  COACH
+  ADMIN
+}
+
+enum Goal {
+  LOSE_WEIGHT
+  BUILD_MUSCLE
+  IMPROVE_ENDURANCE
+  STAY_ACTIVE
+}
+
+enum HealthMetricType {
+  HEART_RATE
+  ACTIVE_CALORIES
+  RESTING_CALORIES
+  SLEEP_MINUTES
+  STEPS
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  passwordHash String
+  name         String
+  age          Int?
+  weightKg     Float?
+  heightCm     Float?
+  goal         Goal?
+  role         Role     @default(USER)
+  avatarUrl    String?
+  createdAt    DateTime @default(now())
+  /// Secret path segment for the Apple Health webhook URL (src/app/api/integrations/apple-health/[token]).
+  /// Null until the user generates a sync link from Profile; regenerating invalidates the old URL.
+  appleHealthToken String? @unique
+
+  workoutLogs   WorkoutLog[]
+  cardioLogs    CardioLog[]
+  foodLogs      FoodLog[]
+  workoutPlans  WorkoutPlan[]
+  weightLogs    WeightLog[]
+  auditLogs     AuditLog[]
+  coachMessages CoachMessage[]
+  healthMetrics HealthMetric[]
+
+  @@index([email])
+}
+
+model Exercise {
+  id          Int             @id @default(autoincrement())
+  name        String
+  category    WorkoutCategory
+  muscleGroup String?
+  equipment   String?
+  description String?
+
+  planExercises WorkoutPlanExercise[]
+  logExercises  WorkoutLogExercise[]
+}
+
+model WorkoutPlan {
+  id              Int             @id @default(autoincrement())
+  name            String
+  type            WorkoutCategory
+  description     String?
+  createdByUserId Int?
+  createdAt       DateTime        @default(now())
+
+  createdBy User?                 @relation(fields: [createdByUserId], references: [id], onDelete: Cascade)
+  exercises WorkoutPlanExercise[]
+  logs      WorkoutLog[]
+
+  @@index([type])
+  @@index([createdByUserId])
+}
+
+model WorkoutPlanExercise {
+  id            Int    @id @default(autoincrement())
+  workoutPlanId Int
+  exerciseId    Int
+  order         Int    @default(0)
+  restSeconds   Int?
+
+  workoutPlan WorkoutPlan      @relation(fields: [workoutPlanId], references: [id], onDelete: Cascade)
+  exercise    Exercise         @relation(fields: [exerciseId], references: [id])
+  sets        WorkoutPlanSet[]
+
+  @@index([workoutPlanId])
+}
+
+/// One planned/target set within a template exercise — e.g. "Set 1: 50kg x 12" — distinct
+/// per set so a ramp-up (50kg x12, then 80kg x5, then 80kg x8) is expressible, matching how
+/// Strong-style templates actually work rather than one uniform "N sets of M reps" value.
+model WorkoutPlanSet {
+  id                    Int    @id @default(autoincrement())
+  workoutPlanExerciseId Int
+  order                 Int    @default(0)
+  targetWeightKg        Float?
+  targetReps            Int?
+  targetDurationSeconds Int?
+
+  workoutPlanExercise WorkoutPlanExercise @relation(fields: [workoutPlanExerciseId], references: [id], onDelete: Cascade)
+
+  @@index([workoutPlanExerciseId])
+}
+
+model WorkoutLog {
+  id              Int       @id @default(autoincrement())
+  userId          Int
+  workoutPlanId   Int?
+  date            DateTime  @default(now())
+  /// null while the session is in progress (or was abandoned); set once the user finishes it.
+  /// Dashboard/Progress stats only count completed sessions.
+  completedAt     DateTime?
+  durationMinutes Int?
+  caloriesBurned  Int?
+  notes           String?
+
+  user        User                 @relation(fields: [userId], references: [id])
+  workoutPlan WorkoutPlan?         @relation(fields: [workoutPlanId], references: [id], onDelete: SetNull)
+  exercises   WorkoutLogExercise[]
+
+  @@index([userId, date])
+}
+
+/// One exercise performed within a live session, with its actual sets — the historical record
+/// "Previous" reads from when starting a new session for the same exercise.
+model WorkoutLogExercise {
+  id           Int    @id @default(autoincrement())
+  workoutLogId Int
+  exerciseId   Int
+  order        Int    @default(0)
+  /// Copied from the template's WorkoutPlanExercise at session start (or a default for
+  /// exercises added ad-hoc mid-session) — the session doesn't need to look back at the
+  /// template to know the rest timer duration.
+  restSeconds  Int?
+
+  workoutLog WorkoutLog      @relation(fields: [workoutLogId], references: [id], onDelete: Cascade)
+  exercise   Exercise        @relation(fields: [exerciseId], references: [id])
+  sets       WorkoutLogSet[]
+
+  @@index([workoutLogId])
+  @@index([exerciseId])
+}
+
+model WorkoutLogSet {
+  id                   Int     @id @default(autoincrement())
+  workoutLogExerciseId Int
+  order                Int     @default(0)
+  weightKg             Float?
+  reps                 Int?
+  durationSeconds      Int?
+  completed            Boolean @default(false)
+
+  workoutLogExercise WorkoutLogExercise @relation(fields: [workoutLogExerciseId], references: [id], onDelete: Cascade)
+
+  @@index([workoutLogExerciseId])
+}
+
+model CardioLog {
+  id              Int      @id @default(autoincrement())
+  userId          Int
+  activityType    String
+  date            DateTime @default(now())
+  durationMinutes Int
+  distanceKm      Float?
+  caloriesBurned  Int?
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId, date])
+}
+
+model FoodItem {
+  id                   Int     @id @default(autoincrement())
+  name                 String
+  nameAr               String?
+  brandName            String?
+  barcode              String? @unique
+  caloriesPerServing   Int
+  servingSize          String?
+  servingsPerContainer Float?
+  protein              Float? // "Protein (g)"
+  carbs                Float? // "Total Carbohydrates (g)"
+  fat                  Float? // "Total Fat (g)"
+  saturatedFat         Float?
+  polyunsaturatedFat   Float?
+  monounsaturatedFat   Float?
+  transFat             Float?
+  cholesterolMg        Float?
+  sodiumMg             Float?
+  potassiumMg          Float?
+  dietaryFiber         Float?
+  sugars               Float?
+  addedSugars          Float?
+  sugarAlcohols        Float?
+  vitaminAPct          Float?
+  vitaminCPct          Float?
+  calciumPct           Float?
+  ironPct              Float?
+  vitaminDPct          Float?
+
+  foodLogs FoodLog[]
+
+  @@index([name])
+}
+
+model FoodLog {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  foodItemId Int
+  date       DateTime @default(now())
+  servings   Float    @default(1)
+  mealType   MealType
+
+  user     User     @relation(fields: [userId], references: [id])
+  foodItem FoodItem @relation(fields: [foodItemId], references: [id])
+
+  @@index([userId, date])
+}
+
+/// Progress tracking (Phase 4) - history of weight measurements, distinct from the
+/// point-in-time snapshot on User.weightKg (which reflects the user's latest profile value).
+model WeightLog {
+  id       Int      @id @default(autoincrement())
+  userId   Int
+  weightKg Float
+  date     DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId, date])
+}
+
+/// Security/compliance trail for sensitive actions (login, register, profile changes,
+/// workout plan CRUD, role changes). Written by lib/audit, never read by app logic.
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  userId    Int?
+  action    String
+  metadata  Json?
+  ip        String?
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([action, createdAt])
+}
+
+/// One persistent coach thread per user (not multi-conversation) — the AI Coach chat feature.
+model CoachMessage {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  role      String // "user" | "assistant"
+  content   String
+  imageUrl  String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+/// One row per user/metric-type/day, synced from the "Health Auto Export" iOS app's REST API
+/// automation (reads Apple Health / Apple Watch data via HealthKit on-device, POSTs it here —
+/// there is no server-side Apple API to pull this from directly). `raw` keeps the original
+/// entries for the day so the aggregation logic can be corrected later without re-syncing.
+model HealthMetric {
+  id        Int              @id @default(autoincrement())
+  userId    Int
+  type      HealthMetricType
+  date      DateTime
+  value     Float
+  raw       Json?
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, type, date])
+  @@index([userId, date])
+}
