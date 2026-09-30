@@ -80,5 +80,9 @@ export async function proxy(req: NextRequest) {
 export const config = {
   // api/integrations/apple-health authenticates via a per-user secret token in the URL, not the
   // session cookie — it's called by the Health Auto Export iOS app, which has no login session.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/uploadthing|api/integrations/apple-health).*)"],
+  // manifest.webmanifest, apple-icon.png and icons/ are fetched by the browser when adding the app
+  // to the home screen, often without the session cookie, so they must never redirect to /login.
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|apple-icon.png|icons/|api/uploadthing|api/integrations/apple-health).*)",
+  ],
 };
