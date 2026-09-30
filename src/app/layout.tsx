@@ -9,6 +9,11 @@ import { isRtl } from "@/i18n/config";
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // Matches --bg in globals.css so the iOS status bar blends into the page in either theme.
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#faf9fb" },
+    { media: "(prefers-color-scheme: dark)", color: "#131319" },
+  ],
 };
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -17,6 +22,12 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: dict.nav.brand,
     description: dict.meta.description,
+    // Opens full-screen (no Safari bars) when launched from the iPhone home screen.
+    appleWebApp: {
+      capable: true,
+      title: dict.nav.brand,
+      statusBarStyle: "default",
+    },
   };
 }
 
