@@ -299,6 +299,7 @@ const en = {
     pickDate: "Pick a date",
     calories: "Calories",
     calUnit: "cal",
+    gramUnit: "g",
     left: "left",
     over: "over",
     exerciseAdded: "Includes +{kcal} cal from exercise",

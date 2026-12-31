@@ -995,7 +995,18 @@ button.fd-day:hover:not(:disabled) {
 }
 
 .fd-day.is-selected .fd-day-letter {
-  color: var(--text-h);
+  color: var(--accent-text);
+  font-weight: 800;
+}
+
+.fd-day.is-today .fd-day-letter::before {
+  content: "";
+  display: block;
+  width: 4px;
+  height: 4px;
+  margin: -6px auto 2px;
+  border-radius: 50%;
+  background: currentColor;
 }
 
 .fd-day-track {
@@ -1005,8 +1016,7 @@ button.fd-day:hover:not(:disabled) {
 }
 
 .fd-day.is-selected .fd-day-track {
-  stroke: var(--text-muted);
-  stroke-dasharray: 3 4;
+  stroke: color-mix(in srgb, var(--accent) 45%, var(--surface-2));
 }
 
 .fd-day-fill {
@@ -1500,14 +1510,14 @@ button.fd-menu-tile:hover:not(:disabled) {
   pointer-events: none;
 }
 
+/* !important: the global input rule's long :not() chain out-ranks a class selector. */
 .fd-search input[type="search"] {
   width: 100%;
   height: 52px;
-  border-radius: 999px;
-  background: transparent;
-  border: 1px solid var(--input-border);
-  padding-inline: 48px 48px;
-  font-size: 1.05rem;
+  border-radius: 999px !important;
+  background: transparent !important;
+  padding: 0 48px !important;
+  font-size: 1.05rem !important;
 }
 
 .fd-search input[type="search"]::-webkit-search-cancel-button {

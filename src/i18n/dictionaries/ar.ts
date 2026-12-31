@@ -301,6 +301,7 @@ const ar: Dictionary = {
     pickDate: "اختر تاريخًا",
     calories: "السعرات",
     calUnit: "سعرة",
+    gramUnit: "غ",
     left: "متبقية",
     over: "زيادة",
     exerciseAdded: "يشمل +{kcal} سعرة من التمارين",

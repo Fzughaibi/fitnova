@@ -216,7 +216,7 @@ export default function FoodPage() {
               <div key={m.key} className={`fd-macro fd-macro--${m.key}`}>
                 <p className="fd-card-label">{m.label}</p>
                 <p>
-                  <span className="fd-mid">{m.value}</span> g{m.goal !== null && <span className="fd-muted"> / {m.goal}</span>}
+                  <span className="fd-mid">{m.value}</span> {dict.food.gramUnit}{m.goal !== null && <span className="fd-muted"> / {m.goal}</span>}
                 </p>
                 <div className="fd-bar fd-bar--thin" aria-hidden="true">
                   <span style={{ width: `${pct(m.value, m.goal)}%` }} />
