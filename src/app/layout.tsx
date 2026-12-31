@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
+import BottomTabBar from "@/components/nav/BottomTabBar";
 import { I18nProvider } from "@/components/I18nProvider";
 import { getLocale } from "@/i18n/getLocale";
 import { getDictionary } from "@/i18n/getDictionary";
@@ -9,6 +10,11 @@ import { isRtl } from "@/i18n/config";
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // Lets content (and the tab bar) extend under the iPhone notch / home indicator; padding
+  // uses env(safe-area-inset-*) so nothing important ends up underneath them.
+  viewportFit: "cover",
+  themeColor: "#0b0b0f",
+  colorScheme: "dark",
 };
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -39,6 +45,7 @@ export default async function RootLayout({
         <I18nProvider locale={locale} dict={dict}>
           <Navbar />
           <main className="page">{children}</main>
+          <BottomTabBar />
         </I18nProvider>
       </body>
     </html>
