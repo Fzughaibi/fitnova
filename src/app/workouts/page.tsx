@@ -41,6 +41,7 @@ export default async function WorkoutsPage({
   ]);
 
   const [before, after] = t.visitorBannerText.split("{registerLink}");
+  const [setsBefore, setsAfter = ""] = t.setsTimes.split("{name}");
   const kg = (n: number) => formatKg(n, locale);
   const dur = (n: number) => formatDuration(n, locale);
 
@@ -131,10 +132,10 @@ export default async function WorkoutsPage({
                     {initials(e.exercise.name)}
                   </span>
                   <span>
-                    {interpolate(t.setsTimes, {
-                      count: e.sets.filter((s) => s.completed).length,
-                      name: e.exercise.name,
-                    })}
+                    {/* <bdi> keeps an English exercise name in one piece inside Arabic text. */}
+                    {interpolate(setsBefore, { count: e.sets.filter((s) => s.completed).length })}
+                    <bdi>{e.exercise.name}</bdi>
+                    {interpolate(setsAfter, { count: e.sets.filter((s) => s.completed).length })}
                   </span>
                 </li>
               ))}
