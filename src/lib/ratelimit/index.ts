@@ -53,7 +53,13 @@ async function createUpstashLimiter(): Promise<RateLimiter> {
  */
 async function createLocalLimiter(): Promise<RateLimiter> {
   const { default: Redis } = await import("ioredis");
-  const client = new Redis(process.env.REDIS_URL || "redis://localhost:6379");
+  const client = new Redis(process.env.REDIS_URL || "redis://localhost:6379", {
+    // Fail fast instead of retrying 20 times when Redis isn't running, so a missing Redis
+    // degrades to "no rate limiting" (see rateLimit below) rather than hanging the request.
+    maxRetriesPerRequest: 1,
+    connectTimeout: 2000,
+  });
+  client.on("error", () => {});
 
   return {
     async check(identifier, opts) {
@@ -78,12 +84,27 @@ function getLimiter(): Promise<RateLimiter> {
     limiterPromise =
       process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN
         ? createUpstashLimiter()
-        : createLocalLimiter();
+        : process.env.VERCEL && !process.env.REDIS_URL
+          ? Promise.reject(new Error("UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN are not set"))
+          : createLocalLimiter();
   }
   return limiterPromise;
 }
 
+let warned = false;
+
+/** Fails open: if the limiter's backing store is unreachable or not configured (for example a
+ * Vercel Preview deployment without the Upstash variables), the request is allowed and a
+ * warning is logged once, instead of every page answering "Internal Server Error". */
 export async function rateLimit(identifier: string, opts: RateLimitOptions): Promise<RateLimitResult> {
-  const limiter = await getLimiter();
-  return limiter.check(identifier, opts);
+  try {
+    const limiter = await getLimiter();
+    return await limiter.check(identifier, opts);
+  } catch (err) {
+    if (!warned) {
+      warned = true;
+      console.warn("[ratelimit] limiter unavailable, allowing requests:", err instanceof Error ? err.message : err);
+    }
+    return { success: true, remaining: opts.limit, limit: opts.limit };
+  }
 }
