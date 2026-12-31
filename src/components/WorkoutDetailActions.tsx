@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { startWorkoutAction, deletePlanAction, duplicatePlanAction } from "@/actions/workouts";
 import { useI18n } from "./I18nProvider";
@@ -10,11 +10,17 @@ export function StartWorkoutButton({
   label,
   pendingLabel,
   className,
+  ariaLabel,
+  children,
 }: {
   planId: number | null;
   label?: string;
   pendingLabel?: string;
   className?: string;
+  /** For icon-only buttons (the routine row's play button). */
+  ariaLabel?: string;
+  /** Replaces the text label, e.g. with an icon. */
+  children?: ReactNode;
 }) {
   const { dict } = useI18n();
   const router = useRouter();
@@ -34,10 +40,14 @@ export function StartWorkoutButton({
   }
 
   return (
-    <div>
+    <div className="start-workout">
       {error && <p className="error">{error}</p>}
-      <button onClick={handleClick} disabled={pending} className={className}>
-        {pending ? (pendingLabel ?? dict.workoutDetail.logging) : (label ?? dict.workoutDetail.logThisWorkout)}
+      <button onClick={handleClick} disabled={pending} className={className} aria-label={ariaLabel} aria-busy={pending}>
+        {children
+          ? children
+          : pending
+            ? (pendingLabel ?? dict.workoutDetail.logging)
+            : (label ?? dict.workoutDetail.logThisWorkout)}
       </button>
     </div>
   );

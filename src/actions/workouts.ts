@@ -498,3 +498,83 @@ export async function listWorkoutLogs() {
     take: 50,
   });
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+type VolumeSet = { weightKg: number | null; reps: number | null; completed: boolean };
+
+/** Total kg lifted (weight x reps) across completed sets. */
+function volumeOf(exercises: Array<{ sets: VolumeSet[] }>): number {
+  let total = 0;
+  for (const e of exercises) {
+    for (const s of e.sets) {
+      if (s.completed && s.weightKg && s.reps) total += s.weightKg * s.reps;
+    }
+  }
+  return Math.round(total);
+}
+
+export interface WeeklySnapshot {
+  workouts: number;
+  minutes: number;
+  volumeKg: number;
+  /** Same numbers for the 7 days before, so the UI can show the change. */
+  prev: { workouts: number; minutes: number; volumeKg: number };
+  /** Consecutive 7-day windows (counting back from today) with at least one finished workout. */
+  streakWeeks: number;
+}
+
+/** Rolling last-7-days stats for the workouts home screen. Null for visitors. */
+export async function getWeeklySnapshot(): Promise<WeeklySnapshot | null> {
+  const userId = await getSessionUserId();
+  if (!userId) return null;
+
+  const now = Date.now();
+  // Streaks look back up to a year; stats only need the last 14 days of set data.
+  const yearAgo = new Date(now - 52 * 7 * DAY_MS);
+  const twoWeeksAgo = new Date(now - 14 * DAY_MS);
+
+  const [allDates, recent] = await Promise.all([
+    prisma.workoutLog.findMany({
+      where: { userId, completedAt: { gte: yearAgo } },
+      select: { completedAt: true },
+    }),
+    prisma.workoutLog.findMany({
+      where: { userId, completedAt: { gte: twoWeeksAgo } },
+      select: {
+        completedAt: true,
+        durationMinutes: true,
+        exercises: { select: { sets: { select: { weightKg: true, reps: true, completed: true } } } },
+      },
+    }),
+  ]);
+
+  const cur = { workouts: 0, minutes: 0, volumeKg: 0 };
+  const prev = { workouts: 0, minutes: 0, volumeKg: 0 };
+  for (const log of recent) {
+    const age = now - log.completedAt!.getTime();
+    const bucket = age < 7 * DAY_MS ? cur : prev;
+    bucket.workouts += 1;
+    bucket.minutes += log.durationMinutes ?? 0;
+    bucket.volumeKg += volumeOf(log.exercises);
+  }
+
+  const weeksWithWorkout = new Set(allDates.map((l) => Math.floor((now - l.completedAt!.getTime()) / (7 * DAY_MS))));
+  let streakWeeks = 0;
+  while (weeksWithWorkout.has(streakWeeks)) streakWeeks++;
+
+  return { ...cur, prev, streakWeeks };
+}
+
+/** The user's most recent finished workout, with its exercises, for the home screen feed card. */
+export async function getLastWorkout() {
+  const userId = await getSessionUserId();
+  if (!userId) return null;
+  const log = await prisma.workoutLog.findFirst({
+    where: { userId, completedAt: { not: null } },
+    orderBy: { completedAt: "desc" },
+    include: sessionInclude,
+  });
+  if (!log) return null;
+  return { ...log, volumeKg: volumeOf(log.exercises) };
+}
